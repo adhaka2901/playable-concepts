@@ -21,7 +21,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await page.setViewportSize(viewport);
     };
 
-    await page.goto('/');
+    await page.goto('./');
     await expect(page.getByText('0 of 3 concepts finished')).toBeVisible();
     await fullShot('home-new');
     for (const plan of plans) {
@@ -40,7 +40,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await page.getByRole('radio', { name: plan.answer }).click();
       await button(page, 'Check answer').click();
     }
-    await page.goto('/');
+    await page.goto('./');
     await expect(page.getByText('2 of 3 concepts finished')).toBeVisible();
     await fullShot('home-progress');
   });

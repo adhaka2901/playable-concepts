@@ -1,7 +1,7 @@
 import { button, checkLayout, expect, openPlay, plans, test } from './helpers';
 
 test('finish all 3 concepts, reload, and progress is still there', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('./');
   await expect(page.getByText('0 of 3 concepts finished')).toBeVisible();
   await expect(page.getByText('Coming later')).toBeVisible();
   await checkLayout(page);
@@ -45,7 +45,7 @@ test('finish all 3 concepts, reload, and progress is still there', async ({ page
 test('reviews come due after 1, 3 and 7 days, and a wrong answer goes back to 1 day', async ({ page }) => {
   const plan = plans[0]!;
   await page.clock.install({ time: new Date('2027-03-01T10:00:00-05:00') });
-  await page.goto('/');
+  await page.goto('./');
   await page.evaluate(() => {
     localStorage.setItem('playable-concepts/progress', JSON.stringify({
       version: 1,
@@ -55,14 +55,14 @@ test('reviews come due after 1, 3 and 7 days, and a wrong answer goes back to 1 
 
   const reviewOn = async (day: string, answer: string, next: string) => {
     await page.clock.setSystemTime(new Date(`2027-${day}T09:00:00-05:00`));
-    await page.goto('/');
+    await page.goto('./');
     await button(page, 'Review gradient descent').click();
     await page.getByRole('radio', { name: answer }).click();
     await button(page, 'Check answer').click();
     await expect(page.getByText(next, { exact: true })).toBeVisible();
   };
 
-  await page.goto('/');
+  await page.goto('./');
   await expect(page.getByText('Nothing today. Gradient descent comes up tomorrow.')).toBeVisible();
   await reviewOn('03-02', plan.answer, 'This question comes back in 3 days, on 5 March.');
   await reviewOn('03-05', plan.answer, 'This question comes back in 7 days, on 12 March.');
@@ -126,7 +126,7 @@ test('the ball glides, pauses in place, and replays from the start', async ({ pa
 });
 
 test('works with the keyboard alone', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('./');
   const focusOn = async (name: RegExp) => {
     await expect(page.getByLabel(name).filter({ visible: true }).first()).toBeEnabled();
     for (let i = 0; i < 40; i += 1) {
@@ -175,8 +175,25 @@ test('reduced motion jumps between steps instead of gliding', async ({ page }) =
   expect(seen.size).toBeGreaterThan(2);
 });
 
-test('an unknown address offers the way back', async ({ page }) => {
-  await page.goto('/concept/nope');
+test('a concept link opens directly and survives a refresh', async ({ page }) => {
+  for (const plan of plans) {
+    const response = await page.goto(`./concept/${plan.id}`);
+    expect(response?.status()).toBe(200);
+    await expect(page.getByText('Why we need it')).toBeVisible();
+    await page.reload();
+    await expect(page.getByText(plan.title, { exact: true }).first()).toBeVisible();
+  }
+});
+
+test('an unknown address offers the way back', async ({ page, problems }) => {
+  await page.goto('./concept/nope');
+  await expect(button(page, 'Open the map')).toBeVisible();
+  if (process.env.SITE_FOLDER) {
+    // GitHub Pages answers an unknown address with status 404. That one is right, and nothing else is.
+    expect(problems.filter((p) => p.includes('/concept/nope') || p.includes('status of 404'))).toEqual(problems);
+    expect(problems.length).toBeLessThanOrEqual(2);
+    problems.length = 0;
+  }
   await button(page, 'Open the map').click();
   await expect(page.getByText('0 of 3 concepts finished')).toBeVisible();
 });

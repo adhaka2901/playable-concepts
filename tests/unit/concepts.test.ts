@@ -1,3 +1,4 @@
+import { readdirSync } from 'node:fs';
 import { concepts } from '@/concepts/registry';
 import { upcoming } from '@/concepts/upcoming';
 import { forward, update } from '@/math/backprop';
@@ -10,6 +11,11 @@ describe('every concept', () => {
   it('is on the map in the approved order, with 7 coming later', () => {
     expect(concepts.map((c) => c.id)).toEqual(['gradient-descent', 'backpropagation', 'vanishing-gradients']);
     expect(upcoming).toHaveLength(7);
+  });
+
+  it('lives in a folder named after its id, which the GitHub Pages build relies on', () => {
+    const folders = readdirSync('src/concepts', { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name);
+    expect(folders.sort()).toEqual(concepts.map((c) => c.id).sort());
   });
 
   it('only builds on concepts that come before it', () => {

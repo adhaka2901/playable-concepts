@@ -53,7 +53,7 @@ export const plans: Plan[] = [
 export const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 
 export async function openPlay(page: Page, plan: Plan) {
-  await page.goto('/');
+  await page.goto('./');
   await page.getByRole('link', { name: plan.title }).click();
   await button(page, 'Next: Predict').click();
   await expect(button(page, 'Next: Play')).toBeDisabled();

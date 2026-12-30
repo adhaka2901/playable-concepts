@@ -1,16 +1,25 @@
 # Playable Concepts
 
+**Play it: https://adhaka2901.github.io/playable-concepts/**
+
 Learn deep learning ideas by playing with small animations. Each concept takes six short steps: the problem, your guess, an animation to play with, the rule, the code, and a question that comes back later so it sticks.
 
 Version 1 has three concepts: gradient descent, backpropagation and vanishing gradients. Seven more are on the map as "Coming later".
 
 It is one Expo (SDK 58) codebase for the web and iPhone. There is no server, login or tracking, and nothing leaves your device.
 
-## Run it
+<p>
+  <img src="docs/map.png" width="300" alt="The map of concepts, showing how each one builds on the last">
+  <img src="docs/play.png" width="300" alt="The gradient descent animation: a ball rolling down a curve, with live numbers">
+</p>
+
+## Run it on your computer
 
 You need Node 22.13 or newer.
 
 ```bash
+git clone https://github.com/adhaka2901/playable-concepts.git
+cd playable-concepts
 npm install
 npm run web      # opens the app in your browser
 npm run ios      # iPhone simulator, needs a Mac with Xcode
@@ -23,6 +32,7 @@ npm run typecheck
 npm run lint         # also enforces the src/platform/ rule below
 npm test             # math, review dates, saved progress, concept content, lint rule
 npm run build:web    # writes dist/
+npm run build:github # writes dist/ for GitHub Pages
 npm run build:ios    # writes dist-ios/
 npm run test:e2e     # plays the exported site in a browser, so run build:web first
 ```
@@ -41,6 +51,7 @@ The first time you run the browser tests on a new computer, run `npx playwright 
 | `src/ui/` | Buttons, choices, steppers, the drawing canvas and the play/pause engine. |
 | `src/platform/` | The only place allowed to touch browser features or AsyncStorage. |
 | `src/app/` | The two routes. |
+| `tests/` | Unit tests, the lint rule test and the browser tests. |
 
 Lint fails if code outside `src/platform/` uses `window`, `document`, `localStorage` or similar, an HTML tag, a CSS file, or AsyncStorage directly. `tests/lint/` proves the rule fires.
 
@@ -49,7 +60,7 @@ Lint fails if code outside `src/platform/` uses `window`, `document`, `localStor
 No screen needs to change.
 
 1. Put the math in `src/math/your-idea.ts` as pure functions. Test it in `tests/unit/`, and check any gradient against `finiteDifference`.
-2. Create `src/concepts/your-idea/` with:
+2. Create `src/concepts/your-idea/`, named exactly like the concept's `id`, with:
    - `settings.ts`: the shape of the controls, their starting values, and `parse`, which rejects bad saved data.
    - `Picture.tsx`: a small drawing on a 100 × 100 canvas for the map.
    - `Stage.tsx`: the animation on a 400 × 250 canvas. Use `tick` for numbers and `position` for smooth movement.
@@ -61,34 +72,33 @@ No screen needs to change.
 
 A run is a number of whole **ticks**. Play, Pause, One step, Replay, saving and reduced motion all come from that.
 
-## Put it on the web for free (Cloudflare Pages)
+## Put it online with GitHub Pages
 
-You need a free Cloudflare account. The app is only static files, so the free plan is enough.
+The site lives at **https://adhaka2901.github.io/playable-concepts/**. Every push to `main` runs the checks and, if they pass, publishes the new version. `.github/workflows/github-pages.yml` does this.
 
-**From your computer**
+**Turn it on once**
+
+1. GitHub Pages is free for public repositories. A private one needs a paid GitHub plan. To make this one public, go to Settings, General, Danger Zone, Change visibility.
+2. In Settings, Pages, set Source to **GitHub Actions**.
+3. In the Actions tab, open "Publish to GitHub Pages" and choose **Run workflow**. The site is up when it turns green.
+
+The site itself is always public, even if the repository is private.
+
+**Try the same build on your computer**
 
 ```bash
-npm run build:web
-npx wrangler login
-npx wrangler pages project create playable-concepts
-npx wrangler pages deploy dist --project-name playable-concepts
+npm run build:github
+SITE_FOLDER=/playable-concepts npm run test:e2e
 ```
-
-It prints your `*.pages.dev` address. To update the site, build and run the last line again.
-
-**From a Git repository, on every push**
-
-In the Cloudflare dashboard, create a Pages project from the repository and set:
-
-- Build command: `npm run build:web`
-- Build output directory: `dist`
-- Environment variable: `NODE_VERSION` = `22`
 
 Good to know:
 
-- Links such as `/concept/backpropagation` work without extra setup, because Pages sends unknown addresses to `index.html`. Don't add a `404.html` at the top level: that turns this off.
-- Cloudflare skips any folder called `node_modules`, and Expo puts files from packages in one inside `dist/`. That is why the fonts live in `assets/fonts/`. Keep new fonts and images there too.
-- Cloudflare now suggests Workers Static Assets for new sites. Pages still works and is simpler here.
+- GitHub serves the site from a folder named after the repository. If you rename the repository, change `SITE_FOLDER` in the workflow and the default in `scripts/build-github-pages.mjs`.
+- GitHub Pages only knows real files, so the build writes one page per concept folder. A concept's folder name must match its `id`, and a test checks that.
+
+### Another host
+
+`npm run build:web` builds the site for hosts that serve it from the top of a domain, such as Cloudflare Pages. Use `dist` as the output folder and send unknown addresses to `index.html`. Cloudflare does that by itself, but skips folders called `node_modules`, which is why the fonts live in `assets/fonts/`.
 
 ## Turn it into an iPhone app (EAS and TestFlight)
 
